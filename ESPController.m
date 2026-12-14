@@ -18,10 +18,13 @@
 @property (nonatomic, readwrite) NSString *status;
 @property (nonatomic, readwrite) NSString *rootNote;
 @property (nonatomic, strong) NSMutableArray<AXPlayerDrawInfo *> *drawInfos;
+- (void)updateRootSlot;
 @end
 
 @implementation AXESPController {
     AXTarget _target;
+    AXRootCandidate _cands[8];
+    int _candCount;
     BOOL _diagDone;
     NSString *_diagExtra;
 }
@@ -60,17 +63,11 @@
     self.unityBase = unity;
 
     // Locate the root global for the installed game version (it moves between
-    // versions), validating candidates against the rest of the chain.
-    int score = 0;
-    uint64_t slot = AXFindRootSlot(&t, unity, &score);
-    if (slot) {
-        AXSetUnityRootOffset(slot);
-        self.rootNote = [NSString stringWithFormat:@"root slot %#llx score %d", slot, score];
-    } else {
-        AXSetUnityRootOffset(0);
-        self.rootNote = [NSString stringWithFormat:@"root scan empty (best %d), using %#llx",
-                         score, (unsigned long long)kAXOffUnityRoot];
-    }
+    // versions). We keep every plausible slot and re-pick the best one live,
+    // because scores change as a match loads.
+    _candCount = AXFindRootSlots(&t, unity, _cands, 8);
+    AXSetUnityRootOffset(_candCount > 0 ? _cands[0].offset : 0);
+    [self updateRootSlot];
 
     UIWindow *window = [AXOverlayWindow shared];
     self.overlay = [[AXESPOverlayView alloc] initWithFrame:window.bounds];
@@ -96,9 +93,36 @@
     self.status = @"stopped";
 }
 
+- (void)updateRootSlot {
+    if (_candCount <= 0) {
+        AXSetUnityRootOffset(0);
+        self.rootNote = @"no root candidates";
+        return;
+    }
+    int bestScore = -1;
+    int bestIdx = 0;
+    for (int i = 0; i < _candCount; i++) {
+        uint64_t root = AXReadU64(&_target, self.unityBase + _cands[i].offset);
+        int s = AXScoreRoot(&_target, root);
+        _cands[i].score = s;
+        if (s > bestScore) {
+            bestScore = s;
+            bestIdx = i;
+        }
+    }
+    AXSetUnityRootOffset(_cands[bestIdx].offset);
+    NSMutableString *note = [NSMutableString stringWithFormat:@"root %#llx s%d |",
+                             _cands[bestIdx].offset, bestScore];
+    for (int i = 0; i < _candCount && i < 4; i++) {
+        [note appendFormat:@" %#llx:%d", _cands[i].offset, _cands[i].score];
+    }
+    self.rootNote = note;
+}
+
 - (void)tick {
     NSMutableString *log = [NSMutableString string];
     [log appendFormat:@"pid %d task %#x\n", _target.pid, _target.task];
+    [self updateRootSlot];
     if (self.rootNote) {
         [log appendFormat:@"%@\n", self.rootNote];
     }
@@ -136,7 +160,7 @@
     BOOL ltok = AXReadOK(&_target, chain.localPlayer + kAXOffTeamId, &lteam, 1);
     float lpos[3] = {0};
     int lprc = AXReadPosition(&_target, chain.localPlayer, lpos);
-    [log appendFormat:@"lteam %d ok%d\nlpos rc%d %.0f %.0f %.0f\n", lteam, ltok, lprc, lpos[0], lpos[1], lpos[2]];
+    [log appendFormat:@"lteam %d ok%d\nlpos rc%d %.2f %.2f %.2f\n", lteam, ltok, lprc, lpos[0], lpos[1], lpos[2]];
 
     // ---- diagnostics: player array ----
     uint64_t arr = AXReadU64(&_target, chain.head + kAXOffHeadToArray);
@@ -157,7 +181,7 @@
             BOOL tok = AXReadOK(&_target, obj + kAXOffTeamId, &team, 1);
             float pos[3] = {0};
             int prc = AXReadPosition(&_target, obj, pos);
-            [log appendFormat:@"%d %#llx t%d(%d)\np%d %.0f %.0f %.0f\n", i, obj, team, tok, prc, pos[0], pos[1], pos[2]];
+            [log appendFormat:@"%d %#llx t%d(%d)\np%d %.2f %.2f %.2f\n", i, obj, team, tok, prc, pos[0], pos[1], pos[2]];
             shown++;
         }
     }

@@ -16,6 +16,7 @@
 @property (nonatomic, readwrite) BOOL running;
 @property (nonatomic, readwrite) NSUInteger enemyCount;
 @property (nonatomic, readwrite) NSString *status;
+@property (nonatomic, readwrite) NSString *rootNote;
 @property (nonatomic, strong) NSMutableArray<AXPlayerDrawInfo *> *drawInfos;
 @end
 
@@ -58,6 +59,19 @@
     _target = t;
     self.unityBase = unity;
 
+    // Locate the root global for the installed game version (it moves between
+    // versions), validating candidates against the rest of the chain.
+    int score = 0;
+    uint64_t slot = AXFindRootSlot(&t, unity, &score);
+    if (slot) {
+        AXSetUnityRootOffset(slot);
+        self.rootNote = [NSString stringWithFormat:@"root slot %#llx score %d", slot, score];
+    } else {
+        AXSetUnityRootOffset(0);
+        self.rootNote = [NSString stringWithFormat:@"root scan empty (best %d), using %#llx",
+                         score, (unsigned long long)kAXOffUnityRoot];
+    }
+
     UIWindow *window = [AXOverlayWindow shared];
     self.overlay = [[AXESPOverlayView alloc] initWithFrame:window.bounds];
     self.overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -85,6 +99,9 @@
 - (void)tick {
     NSMutableString *log = [NSMutableString string];
     [log appendFormat:@"pid %d task %#x\n", _target.pid, _target.task];
+    if (self.rootNote) {
+        [log appendFormat:@"%@\n", self.rootNote];
+    }
 
     AXGameChain chain = {0};
     int rc = AXResolveGameChain(&_target, self.unityBase, &chain);
@@ -96,23 +113,15 @@
         // raw diagnostics
         uint32_t magic = AXReadU32(&_target, self.unityBase);
         uint64_t raw = 0;
-        int rrc = AXReadMemory(&_target, self.unityBase + kAXOffUnityRoot, &raw, 8);
+        int rrc = AXReadMemory(&_target, self.unityBase + AXUnityRootOffset(), &raw, 8);
         uint64_t rawMain = 0;
-        int rrcMain = AXReadMemory(&_target, _target.mainBase + kAXOffUnityRoot, &rawMain, 8);
+        int rrcMain = AXReadMemory(&_target, _target.mainBase + AXUnityRootOffset(), &rawMain, 8);
         [log appendFormat:@"magic %#x (want feedfacf)\nroot raw %#llx rrc %d\nmain %#llx raw %#llx rrc %d",
                          magic, raw, rrc, _target.mainBase, rawMain, rrcMain];
         if (!_diagDone) {
             _diagDone = YES;
-            NSMutableString *extra = [NSMutableString string];
             NSString *ver = AXGameVersionString(_target.pid);
-            [extra appendFormat:@"\ngame ver %@", ver ?: @"?"];
-            uint64_t cands[8] = {0};
-            int n = AXScanRootCandidates(&_target, self.unityBase, cands, 8);
-            [extra appendFormat:@"\nscan %d:", n];
-            for (int i = 0; i < n; i++) {
-                [extra appendFormat:@" %#llx", cands[i]];
-            }
-            _diagExtra = extra;
+            _diagExtra = [NSString stringWithFormat:@"\ngame ver %@", ver ?: @"?"];
         }
         if (_diagExtra) {
             [log appendString:_diagExtra];

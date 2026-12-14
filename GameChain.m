@@ -160,7 +160,7 @@ int AXReadMatrices(AXTarget *target, uint64_t component, float view[16], float p
     if (!AXReadOK(target, component + kAXOffMatrixProj, proj, 64)) {
         return -2;
     }
-    if (!AXReadOK(target, component + kAXOffMatrixView, view, 64)) {
+    if (!AXReadOK(target, component + kAXOffMatrices, view, 64)) {
         return -3;
     }
     return 0;

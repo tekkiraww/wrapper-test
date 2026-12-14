@@ -6,6 +6,7 @@
 #import "CheatCore.h"
 
 #include <string.h>
+#include <mach/mach_vm.h>
 #include <mach/vm_region.h>
 
 // libproc is private on iOS: declare the used functions instead of including

@@ -70,7 +70,7 @@
     if (!window) {
         window = UIApplication.sharedApplication.windows.firstObject;
     }
-    self.center = CGPointMake(window.bounds.size.width / 2, 170);
+    self.frame = CGRectMake((window.bounds.size.width - 300) / 2, 48, 300, 220);
     [window addSubview:self];
     __weak typeof(self) weakSelf = self;
     self.statusTimer = [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) {

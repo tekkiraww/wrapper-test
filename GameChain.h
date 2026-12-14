@@ -1,0 +1,44 @@
+//
+//  GameChain.h
+//  Resolves the Unity pointer chain recovered from Axiom.
+//
+
+#import <Foundation/Foundation.h>
+#import "CheatCore.h"
+#import "GameOffsets.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+typedef struct {
+    uint64_t unityBase;
+    uint64_t root;
+    uint64_t world;
+    uint64_t list;
+    uint64_t head;
+    uint64_t localPlayer;
+    uint64_t playerObject;
+    uint64_t component;
+    uint64_t data;
+} AXGameChain;
+
+/// Walk the chain from the UnityFramework base address.
+/// Returns 0 on success, negative index of the failed step otherwise.
+int AXResolveGameChain(AXTarget *target, uint64_t unityBase, AXGameChain *out);
+
+/// Re-resolve only the local player (cheap, called per frame).
+uint64_t AXResolveLocalPlayer(AXTarget *target, uint64_t head);
+
+/// Collect enemy player objects (team filter against the local player).
+/// Fills outArray up to maxCount, sets outCount and the local team id.
+/// Returns 0 on success.
+int AXCollectEnemies(AXTarget *target, uint64_t unityBase,
+                     uint64_t *outArray, int maxCount,
+                     int *outCount, uint8_t *outLocalTeam);
+
+/// Read a world position from a player object: read64(obj+0x10)+0x44 -> xyz.
+int AXReadPosition(AXTarget *target, uint64_t object, float out[3]);
+
+/// Read the view and projection matrices from a component object.
+int AXReadMatrices(AXTarget *target, uint64_t component, float view[16], float proj[16]);
+
+NS_ASSUME_NONNULL_END

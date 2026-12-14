@@ -10,36 +10,43 @@
 		EA22D63741D8057027A920DF /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = CEE4D20B232E0E16E15AEC78 /* main.m */; };
 		3C71AB9B0897E5C5DBC3876C /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 380F80B14A7BB29C56AB591B /* AppDelegate.m */; };
 		48A3E6337F8695915DF1D809 /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 913F7ABE725869DF9CC66CD1 /* ViewController.m */; };
+		BDF1450236EC253A0C5863D1 /* CheatCore.m in Sources */ = {isa = PBXBuildFile; fileRef = 341162C820164C9E3BE1568A /* CheatCore.m */; };
+		0E0FC5723882BF683459E2EF /* GameChain.m in Sources */ = {isa = PBXBuildFile; fileRef = B1DDBB56ED4D576C8AA7169D /* GameChain.m */; };
+		A12622C5722BB0A22579D25C /* ESPMath.m in Sources */ = {isa = PBXBuildFile; fileRef = 2EF5B0010197C39F1543AA31 /* ESPMath.m */; };
+		B8BC7CD648F29D8AB3393B29 /* ESPOverlayView.m in Sources */ = {isa = PBXBuildFile; fileRef = C390A871AA9B57200F80F90B /* ESPOverlayView.m */; };
+		8F7123E842361801CCC3F19E /* ESPController.m in Sources */ = {isa = PBXBuildFile; fileRef = 88B742FC9213F04A779B4D96 /* ESPController.m */; };
+		B9FA362A675F1995699881AF /* AXMenuView.m in Sources */ = {isa = PBXBuildFile; fileRef = 8B7FB54757457D6DFEB74E56 /* AXMenuView.m */; };
 		D59EC4B6C0EE5766F991E5DA /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5397664742ABE30573838F1C /* UIKit.framework */; };
 		69C8FD579B286DC0A80DF718 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC2C5516320322180FB771AA /* Foundation.framework */; };
-		620851DB3958BAA19E4B3B64 /* libAxiom.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 877024D9E848CCAABD2B4BEC /* libAxiom.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		38F9043E5FC1334F1FCFC01E /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4589C1A392183069D650FE47 /* QuartzCore.framework */; };
+		7D0D93A31E634F249162EB19 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 24FB4B94E8909BE1221A36B3 /* CoreGraphics.framework */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		244E71C5F51AD0272FC3518D /* Embed Libraries */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-				620851DB3958BAA19E4B3B64 /* libAxiom.dylib in Embed Libraries */,
-			);
-			name = "Embed Libraries";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		6551A8ABAF8E148313910468 /* Wrapper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Wrapper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CEE4D20B232E0E16E15AEC78 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		380F80B14A7BB29C56AB591B /* AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
 		913F7ABE725869DF9CC66CD1 /* ViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ViewController.m; sourceTree = "<group>"; };
+		341162C820164C9E3BE1568A /* CheatCore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CheatCore.m; sourceTree = "<group>"; };
+		B1DDBB56ED4D576C8AA7169D /* GameChain.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GameChain.m; sourceTree = "<group>"; };
+		2EF5B0010197C39F1543AA31 /* ESPMath.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ESPMath.m; sourceTree = "<group>"; };
+		C390A871AA9B57200F80F90B /* ESPOverlayView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ESPOverlayView.m; sourceTree = "<group>"; };
+		88B742FC9213F04A779B4D96 /* ESPController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ESPController.m; sourceTree = "<group>"; };
+		8B7FB54757457D6DFEB74E56 /* AXMenuView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AXMenuView.m; sourceTree = "<group>"; };
 		21D13D3FC8A8E18746C0C7E7 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
 		37923F7222646586902A7510 /* ViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ViewController.h; sourceTree = "<group>"; };
+		C8D7467C4C2A4DDE20C7CD20 /* CheatCore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CheatCore.h; sourceTree = "<group>"; };
+		9747070C62C93566757FE89B /* GameChain.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GameChain.h; sourceTree = "<group>"; };
+		7B5BFA1C49566D1BDEE917E3 /* GameOffsets.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GameOffsets.h; sourceTree = "<group>"; };
+		A45A8A928DFC3D34F1FE9FBF /* ESPMath.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ESPMath.h; sourceTree = "<group>"; };
+		44B9619BDDAD53E793E1378C /* ESPOverlayView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ESPOverlayView.h; sourceTree = "<group>"; };
+		CFAD411BA986F6AE70005A67 /* ESPController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ESPController.h; sourceTree = "<group>"; };
+		763CDBA5770216203C49F431 /* AXMenuView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AXMenuView.h; sourceTree = "<group>"; };
 		7ECA4F52C504D53520A02786 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		877024D9E848CCAABD2B4BEC /* libAxiom.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = libAxiom.dylib; sourceTree = "<group>"; };
 		5397664742ABE30573838F1C /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		CC2C5516320322180FB771AA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		4589C1A392183069D650FE47 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		24FB4B94E8909BE1221A36B3 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -49,6 +56,8 @@
 			files = (
 				D59EC4B6C0EE5766F991E5DA /* UIKit.framework in Frameworks */,
 				69C8FD579B286DC0A80DF718 /* Foundation.framework in Frameworks */,
+				38F9043E5FC1334F1FCFC01E /* QuartzCore.framework in Frameworks */,
+				7D0D93A31E634F249162EB19 /* CoreGraphics.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -70,10 +79,22 @@
 				CEE4D20B232E0E16E15AEC78 /* main.m */,
 				380F80B14A7BB29C56AB591B /* AppDelegate.m */,
 				913F7ABE725869DF9CC66CD1 /* ViewController.m */,
+				341162C820164C9E3BE1568A /* CheatCore.m */,
+				B1DDBB56ED4D576C8AA7169D /* GameChain.m */,
+				2EF5B0010197C39F1543AA31 /* ESPMath.m */,
+				C390A871AA9B57200F80F90B /* ESPOverlayView.m */,
+				88B742FC9213F04A779B4D96 /* ESPController.m */,
+				8B7FB54757457D6DFEB74E56 /* AXMenuView.m */,
 				21D13D3FC8A8E18746C0C7E7 /* AppDelegate.h */,
 				37923F7222646586902A7510 /* ViewController.h */,
+				C8D7467C4C2A4DDE20C7CD20 /* CheatCore.h */,
+				9747070C62C93566757FE89B /* GameChain.h */,
+				7B5BFA1C49566D1BDEE917E3 /* GameOffsets.h */,
+				A45A8A928DFC3D34F1FE9FBF /* ESPMath.h */,
+				44B9619BDDAD53E793E1378C /* ESPOverlayView.h */,
+				CFAD411BA986F6AE70005A67 /* ESPController.h */,
+				763CDBA5770216203C49F431 /* AXMenuView.h */,
 				7ECA4F52C504D53520A02786 /* Info.plist */,
-				877024D9E848CCAABD2B4BEC /* libAxiom.dylib */,
 			);
 			sourceTree = "<group>";
 		};
@@ -82,6 +103,8 @@
 			children = (
 				5397664742ABE30573838F1C /* UIKit.framework */,
 				CC2C5516320322180FB771AA /* Foundation.framework */,
+				4589C1A392183069D650FE47 /* QuartzCore.framework */,
+				24FB4B94E8909BE1221A36B3 /* CoreGraphics.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -103,7 +126,6 @@
 			buildPhases = (
 				838248CAA0E23712048A3C4E /* Sources */,
 				09A82846EB709A06A7813A7E /* Frameworks */,
-				244E71C5F51AD0272FC3518D /* Embed Libraries */,
 			);
 			buildRules = (
 			);
@@ -154,6 +176,12 @@
 				EA22D63741D8057027A920DF /* main.m in Sources */,
 				3C71AB9B0897E5C5DBC3876C /* AppDelegate.m in Sources */,
 				48A3E6337F8695915DF1D809 /* ViewController.m in Sources */,
+				BDF1450236EC253A0C5863D1 /* CheatCore.m in Sources */,
+				0E0FC5723882BF683459E2EF /* GameChain.m in Sources */,
+				A12622C5722BB0A22579D25C /* ESPMath.m in Sources */,
+				B8BC7CD648F29D8AB3393B29 /* ESPOverlayView.m in Sources */,
+				8F7123E842361801CCC3F19E /* ESPController.m in Sources */,
+				B9FA362A675F1995699881AF /* AXMenuView.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

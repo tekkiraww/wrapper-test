@@ -202,6 +202,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.notes.wrapper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = "1,2";
+				STRIP_BITCODE_FROM_COPIED_FILES = NO;
+				COPY_PHASE_STRIP = NO;
 			};
 			name = Debug;
 		};
@@ -216,6 +218,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.notes.wrapper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = "1,2";
+				STRIP_BITCODE_FROM_COPIED_FILES = NO;
+				COPY_PHASE_STRIP = NO;
 			};
 			name = Release;
 		};

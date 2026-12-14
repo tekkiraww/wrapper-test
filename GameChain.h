@@ -41,4 +41,14 @@ int AXReadPosition(AXTarget *target, uint64_t object, float out[3]);
 /// Read the view and projection matrices from a component object.
 int AXReadMatrices(AXTarget *target, uint64_t component, float view[16], float proj[16]);
 
+/// One-shot diagnostic: scan UnityFramework __DATA for a slot whose value walks
+/// the whole recovered chain (root->world->list->head). Returns candidate count,
+/// fills outOffsets with (slot - unityBase) values.
+int AXScanRootCandidates(AXTarget *target, uint64_t unityBase,
+                         uint64_t *outOffsets, int maxCount);
+
+/// Best-effort CFBundleShortVersionString of the target app, read from its
+/// on-disk Info.plist (our process can read other bundles' files).
+NSString * _Nullable AXGameVersionString(pid_t pid);
+
 NS_ASSUME_NONNULL_END

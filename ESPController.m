@@ -89,7 +89,15 @@
         static const char *stepNames[] = {"unity", "root", "world", "list", "head", "local", "object", "component"};
         int idx = -rc - 1;
         const char *step = (idx >= 0 && idx < 8) ? stepNames[idx] : "?";
-        [log appendFormat:@"chain stopped at %s (rc %d)\nunity %#llx", step, rc, self.unityBase];
+        [log appendFormat:@"chain stopped at %s (rc %d)\nunity %#llx\n", step, rc, self.unityBase];
+        // raw diagnostics
+        uint32_t magic = AXReadU32(&_target, self.unityBase);
+        uint64_t raw = 0;
+        int rrc = AXReadMemory(&_target, self.unityBase + kAXOffUnityRoot, &raw, 8);
+        uint64_t rawMain = 0;
+        int rrcMain = AXReadMemory(&_target, _target.mainBase + kAXOffUnityRoot, &rawMain, 8);
+        [log appendFormat:@"magic %#x (want feedfacf)\nroot raw %#llx rrc %d\nmain %#llx raw %#llx rrc %d",
+                         magic, raw, rrc, _target.mainBase, rawMain, rrcMain];
         self.status = log;
         return;
     }

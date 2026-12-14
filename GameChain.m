@@ -312,8 +312,13 @@ int AXScoreRoot(AXTarget *t, uint64_t root) {
             uint64_t comp = AXReadU64(t, obj + kAXOffObjectToComponent);
             if (AXIsValidPointer(comp)) {
                 score++;
+                uint64_t data = AXReadU64(t, comp + kAXOffComponentData);
                 float m[32] = {0};
-                if (AXReadOK(t, comp + kAXOffMatrices, m, sizeof(m))) {
+                BOOL got = AXIsValidPointer(data) && AXReadOK(t, data + kAXOffMatrices, m, sizeof(m));
+                if (!got) {
+                    got = AXReadOK(t, comp + kAXOffMatrices, m, sizeof(m));
+                }
+                if (got) {
                     int ok = 1, nonzero = 0;
                     for (int i = 0; i < 32; i++) {
                         if (!isfinite(m[i]) || fabsf(m[i]) > 1e6f) {

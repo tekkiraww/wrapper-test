@@ -130,8 +130,9 @@
         }
     }
     AXSetUnityRootOffset(_cands[bestIdx].offset);
-    NSMutableString *note = [NSMutableString stringWithFormat:@"root %#llx s%d |",
-                             _cands[bestIdx].offset, bestScore];
+    uint64_t bestRoot = AXReadU64(&_target, self.unityBase + _cands[bestIdx].offset);
+    NSMutableString *note = [NSMutableString stringWithFormat:@"root %#llx=%#llx s%d |",
+                             _cands[bestIdx].offset, bestRoot, bestScore];
     for (int i = 0; i < _candCount && i < 4; i++) {
         [note appendFormat:@" %#llx:%d", _cands[i].offset, _cands[i].score];
     }
@@ -177,74 +178,111 @@
     }
     [log appendFormat:@"chain ok head %#llx\nlocal %#llx\n", chain.head, chain.localPlayer];
 
-    // ---- diagnostics: local player ----
-    uint8_t lteam = 0;
-    BOOL ltok = AXReadOK(&_target, chain.localPlayer + kAXOffTeamId, &lteam, 1);
-    float lpos[3] = {0};
-    int lprc = AXReadPosition(&_target, chain.localPlayer, lpos);
-    [log appendFormat:@"lteam %d ok%d\nlpos rc%d %.2f %.2f %.2f\n", lteam, ltok, lprc, lpos[0], lpos[1], lpos[2]];
-
-    // ---- diagnostics: player array ----
-    uint64_t arr = AXReadU64(&_target, chain.head + kAXOffHeadToArray);
-    uint64_t entries = arr ? AXReadU64(&_target, arr + kAXOffArrayData) : 0;
-    int32_t cnt = arr ? (int32_t)AXReadU32(&_target, arr + kAXOffArrayCount) : -1;
-    [log appendFormat:@"arr %#llx cnt %d\nent %#llx\n", arr, cnt, entries];
-    if (cnt > 0 && cnt <= 64 && AXIsValidPointer(entries)) {
-        int shown = 0;
-        for (int i = 0; i < cnt && shown < 6; i++) {
-            uint64_t entry = entries + kAXOffArrayEntries + (uint64_t)i * kAXOffEntryStride;
-            uint64_t obj = AXReadU64(&_target, entry + kAXOffEntryObject);
-            if (!AXIsValidPointer(obj)) {
-                [log appendFormat:@"%d inv %#llx\n", i, obj];
-                shown++;
-                continue;
-            }
-            uint8_t team = 0;
-            BOOL tok = AXReadOK(&_target, obj + kAXOffTeamId, &team, 1);
-            float pos[3] = {0};
-            int prc = AXReadPosition(&_target, obj, pos);
-            [log appendFormat:@"%d %#llx t%d(%d)\np%d %.2f %.2f %.2f\n", i, obj, team, tok, prc, pos[0], pos[1], pos[2]];
-            shown++;
+    // ---- diagnostics: field dump of head and local ----------------------
+    // Marks a pointer whose target looks like a player array (count @+0x20)
+    // or a player object (team byte @+0x79), so the real offsets are visible.
+    NSMutableString *hd = [NSMutableString stringWithString:@"h:"];
+    int hshown = 0;
+    for (int off = 0; off <= 0xF8 && hshown < 12; off += 8) {
+        uint64_t v = AXReadU64(&_target, chain.head + off);
+        if (!AXIsValidPointer(v)) {
+            continue;
         }
+        int32_t c20 = (int32_t)AXReadU32(&_target, v + 0x20);
+        uint64_t d18 = AXReadU64(&_target, v + 0x18);
+        uint8_t tm = AXReadU8(&_target, v + 0x79);
+        [hd appendFormat:@" %x=%llx", off, v];
+        if (c20 > 0 && c20 < 200 && AXIsValidPointer(d18)) {
+            [hd appendFormat:@"(A c%d)", c20];
+        } else if (tm < 16) {
+            [hd appendFormat:@"(P t%d)", tm];
+        }
+        hshown++;
     }
+    [log appendFormat:@"%@\n", hd];
 
-    // ---- diagnostics: matrices ----
+    NSMutableString *ld = [NSMutableString stringWithString:@"l:"];
+    int lshown = 0;
+    for (int off = 0; off <= 0xF8 && lshown < 10; off += 8) {
+        uint64_t v = AXReadU64(&_target, chain.localPlayer + off);
+        if (!AXIsValidPointer(v)) {
+            continue;
+        }
+        uint8_t tm = AXReadU8(&_target, v + 0x79);
+        [ld appendFormat:@" %x=%llx", off, v];
+        if (tm < 16) {
+            [ld appendFormat:@"(P t%d)", tm];
+        }
+        lshown++;
+    }
+    [log appendFormat:@"%@\n", ld];
+
+    // ---- diagnostics: local -> 0xE8 -> 0x20 -> 0x10 (camera data) -------
+    uint64_t e8 = AXReadU64(&_target, chain.localPlayer + kAXOffLocalToObject);
+    uint64_t e8_20 = AXIsValidPointer(e8) ? AXReadU64(&_target, e8 + kAXOffObjectToComponent) : 0;
+    uint64_t dat = AXIsValidPointer(e8_20) ? AXReadU64(&_target, e8_20 + kAXOffComponentData) : 0;
+    uint64_t l68 = AXReadU64(&_target, chain.head + kAXOffListToLocalAlt);
+    uint64_t l70 = AXReadU64(&_target, chain.head + kAXOffListToLocal);
+    [log appendFormat:@"E8 %#llx 20 %#llx 10 %#llx\nl68 %#llx l70 %#llx\n", e8, e8_20, dat, l68, l70];
+
+    // ---- diagnostics: matrices at data+0x70 / +0xB0 ---------------------
     float view[16] = {0};
     float proj[16] = {0};
-    int mrc = AXReadMatrices(&_target, chain.component, view, proj);
-    [log appendFormat:@"data %#llx mrc %d\nv %.2f %.2f %.2f %.2f\np %.2f %.2f %.2f %.2f\n",
-                     AXReadU64(&_target, chain.component + kAXOffComponentData), mrc,
+    int mrc = -1;
+    if (AXIsValidPointer(dat)) {
+        float both[32] = {0};
+        if (AXReadOK(&_target, dat + kAXOffMatrices, both, sizeof(both))) {
+            memcpy(view, both, 64);
+            memcpy(proj, both + 16, 64);
+            mrc = 0;
+        }
+    } else {
+        mrc = AXReadMatrices(&_target, chain.component, view, proj);
+    }
+    [log appendFormat:@"mrc %d\nv %.2f %.2f %.2f %.2f\np %.2f %.2f %.2f %.2f\n", mrc,
                      view[0], view[1], view[2], view[3], proj[0], proj[1], proj[2], proj[3]];
 
-    // ---- diagnostics: project each enemy with both multiplication orders ----
+    // ---- diagnostics: project the first array found on head -------------
     CGFloat w = self.overlay.bounds.size.width;
     CGFloat h = self.overlay.bounds.size.height;
     float mvpPV[16];
     float mvpVP[16];
     AXMatrixMultiply(proj, view, mvpPV);   // proj * view
     AXMatrixMultiply(view, proj, mvpVP);   // view * proj
-    if (cnt > 0 && cnt <= 64 && AXIsValidPointer(entries)) {
-        int best = 0;
-        for (int i = 0; i < cnt; i++) {
+    uint64_t bestArr = 0;
+    int32_t bestCnt = 0;
+    for (int off = 0; off <= 0xF8; off += 8) {
+        uint64_t v = AXReadU64(&_target, chain.head + off);
+        if (!AXIsValidPointer(v)) {
+            continue;
+        }
+        int32_t c20 = (int32_t)AXReadU32(&_target, v + 0x20);
+        uint64_t d18 = AXReadU64(&_target, v + 0x18);
+        if (c20 > bestCnt && c20 < 200 && AXIsValidPointer(d18)) {
+            bestCnt = c20;
+            bestArr = v;
+        }
+    }
+    if (bestArr) {
+        uint64_t entries = AXReadU64(&_target, bestArr + kAXOffArrayData);
+        [log appendFormat:@"arr %#llx cnt %d ent %#llx\n", bestArr, bestCnt, entries];
+        for (int i = 0; i < bestCnt && i < 3; i++) {
             uint64_t entry = entries + kAXOffArrayEntries + (uint64_t)i * kAXOffEntryStride;
             uint64_t obj = AXReadU64(&_target, entry + kAXOffEntryObject);
             if (!AXIsValidPointer(obj)) {
                 continue;
             }
+            uint8_t tm = AXReadU8(&_target, obj + kAXOffTeamId);
             float pos[3] = {0};
-            if (AXReadPosition(&_target, obj, pos) != 0) {
-                continue;
-            }
+            int prc = AXReadPosition(&_target, obj, pos);
             float sp[2] = {0};
             int okPV = AXWorldToScreen(mvpPV, pos, (float)w, (float)h, sp) &&
                        sp[0] > -50 && sp[0] < w + 50 && sp[1] > -50 && sp[1] < h + 50;
             float sp2[2] = {0};
             int okVP = AXWorldToScreen(mvpVP, pos, (float)w, (float)h, sp2) &&
                        sp2[0] > -50 && sp2[0] < w + 50 && sp2[1] > -50 && sp2[1] < h + 50;
-            if (best < 3) {
-                [log appendFormat:@"e%d PV%d %.0f,%.0f VP%d %.0f,%.0f\n", i, okPV, sp[0], sp[1], okVP, sp2[0], sp2[1]];
-                best++;
-            }
+            [log appendFormat:@"%d %#llx t%d p%d %.1f,%.1f,%.1f\nPV%d %.0f,%.0f VP%d %.0f,%.0f\n",
+                             i, obj, tm, prc, pos[0], pos[1], pos[2], okPV, sp[0], sp[1], okVP, sp2[0], sp2[1]];
         }
     }
     self.status = log;

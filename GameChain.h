@@ -47,6 +47,16 @@ int AXReadMatrices(AXTarget *target, uint64_t component, float view[16], float p
 int AXScanRootCandidates(AXTarget *target, uint64_t unityBase,
                          uint64_t *outOffsets, int maxCount);
 
+/// Active root-slot offset (from the UnityFramework base). 0 restores default.
+void AXSetUnityRootOffset(uint64_t offset);
+uint64_t AXUnityRootOffset(void);
+
+/// Scan UnityFramework writable data for the root slot that resolves the most
+/// plausible full chain (local player, component matrices, player array).
+/// Returns the slot offset from unityBase, or 0 if nothing plausible.
+/// outScore (optional) receives the best candidate score.
+uint64_t AXFindRootSlot(AXTarget *target, uint64_t unityBase, int *outScore);
+
 /// Best-effort CFBundleShortVersionString of the target app, read from its
 /// on-disk Info.plist (our process can read other bundles' files).
 NSString * _Nullable AXGameVersionString(pid_t pid);

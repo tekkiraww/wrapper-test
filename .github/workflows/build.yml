@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: bitrise-runner-dfdf
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -25,11 +25,10 @@ jobs:
         run: |
           xcodebuild -project Wrapper.xcodeproj -target Wrapper -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CONFIGURATION_BUILD_DIR="$PWD/build" build
 
-      - name: Ad-hoc sign embedded dylib
+      - name: Sign with entitlements
         run: |
-          APP="build/Wrapper.app"
-          find "$APP" -name "*.dylib" -print -exec codesign -f -s - {} +
-          codesign -f -s - --deep "$APP" || true
+          codesign -f -s - --entitlements Wrapper.entitlements build/Wrapper.app
+          codesign -d --entitlements :- build/Wrapper.app || true
 
       - name: Package IPA
         run: |

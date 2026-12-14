@@ -12,7 +12,6 @@
 @interface AXESPController ()
 @property (nonatomic, strong) AXESPOverlayView *overlay;
 @property (nonatomic, strong) CADisplayLink *link;
-@property (nonatomic, assign) AXTarget target;
 @property (nonatomic, assign) uint64_t unityBase;
 @property (nonatomic, readwrite) BOOL running;
 @property (nonatomic, readwrite) NSUInteger enemyCount;
@@ -20,7 +19,9 @@
 @property (nonatomic, strong) NSMutableArray<AXPlayerDrawInfo *> *drawInfos;
 @end
 
-@implementation AXESPController
+@implementation AXESPController {
+    AXTarget _target;
+}
 
 - (instancetype)init {
     self = [super init];
@@ -52,7 +53,7 @@
         self.status = @"UnityFramework not found";
         return NO;
     }
-    self.target = t;
+    _target = t;
     self.unityBase = unity;
 
     UIWindow *window = UIApplication.sharedApplication.keyWindow;
@@ -75,8 +76,8 @@
     self.link = nil;
     [self.overlay removeFromSuperview];
     self.overlay = nil;
-    if (self.target.task != MACH_PORT_NULL) {
-        AXDetach(&self.target);
+    if (_target.task != MACH_PORT_NULL) {
+        AXDetach(&_target);
     }
     self.running = NO;
     self.status = @"stopped";
@@ -84,24 +85,24 @@
 
 - (void)tick {
     AXGameChain chain = {0};
-    if (AXResolveGameChain(&self.target, self.unityBase, &chain) != 0) {
+    if (AXResolveGameChain(&_target, self.unityBase, &chain) != 0) {
         return;
     }
     float view[16] = {0};
     float proj[16] = {0};
-    if (AXReadMatrices(&self.target, chain.component, view, proj) != 0) {
+    if (AXReadMatrices(&_target, chain.component, view, proj) != 0) {
         return;
     }
     float mvp[16];
     AXMatrixMultiply(proj, view, mvp);
 
     float localPos[3] = {0};
-    BOOL haveLocal = (AXReadPosition(&self.target, chain.localPlayer, localPos) == 0);
+    BOOL haveLocal = (AXReadPosition(&_target, chain.localPlayer, localPos) == 0);
 
     uint64_t enemies[128] = {0};
     int count = 0;
     uint8_t localTeam = 0;
-    if (AXCollectEnemies(&self.target, self.unityBase, enemies, 128, &count, &localTeam) != 0) {
+    if (AXCollectEnemies(&_target, self.unityBase, enemies, 128, &count, &localTeam) != 0) {
         return;
     }
     self.enemyCount = (NSUInteger)count;
@@ -111,7 +112,7 @@
     [self.drawInfos removeAllObjects];
     for (int i = 0; i < count; i++) {
         float pos[3] = {0};
-        if (AXReadPosition(&self.target, enemies[i], pos) != 0) {
+        if (AXReadPosition(&_target, enemies[i], pos) != 0) {
             continue;
         }
         float screen[2] = {0};

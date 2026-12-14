@@ -50,7 +50,7 @@
         [self addSubview:espLabel];
 
         self.statusLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 76, 276, 136)];
-        self.statusLabel.numberOfLines = 12;
+        self.statusLabel.numberOfLines = 0;
         self.statusLabel.text = @"idle";
         self.statusLabel.font = [UIFont monospacedSystemFontOfSize:9 weight:UIFontWeightRegular];
         self.statusLabel.textColor = [UIColor colorWithRed:0.45 green:0.9 blue:0.55 alpha:1.0];
@@ -96,8 +96,20 @@
 
 - (void)refreshStatus {
     NSString *s = self.controller.status;
+    if (self.controller.isRunning) {
+        s = [NSString stringWithFormat:@"%@\nenemies: %lu", s, (unsigned long)self.controller.enemyCount];
+    }
     self.statusLabel.text = s;
-    if (!self.controller.isRunning && self.espSwitch.isOn) {
+    CGFloat h = MAX(220.0, 84.0 + self.statusLabel.intrinsicContentSize.height);
+    CGRect f = self.frame;
+    if (fabs(f.size.height - h) > 1.0) {
+        f.size.height = h;
+        self.frame = f;
+        CGRect sf = self.statusLabel.frame;
+        sf.size.height = h - 84.0;
+        self.statusLabel.frame = sf;
+    }
+    if (!self.controller.isRunning && self.espSwitch.isOn && ![self.controller.status isEqualToString:@"running"]) {
         self.espSwitch.on = NO;
     }
 }

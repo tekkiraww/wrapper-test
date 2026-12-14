@@ -1,0 +1,43 @@
+name: build-wrapper
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Prepare project
+        run: |
+          mkdir -p Wrapper.xcodeproj
+          cp project.pbxproj Wrapper.xcodeproj/project.pbxproj
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project Wrapper.xcodeproj -target Wrapper -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CONFIGURATION_BUILD_DIR="$PWD/build" build
+
+      - name: Ad-hoc sign embedded dylib
+        run: |
+          APP="build/Wrapper.app"
+          find "$APP" -name "*.dylib" -print -exec codesign -f -s - {} +
+          codesign -f -s - --deep "$APP" || true
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Wrapper.app Payload/
+          zip -r Wrapper.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wrapper-ipa
+          path: Wrapper.ipa

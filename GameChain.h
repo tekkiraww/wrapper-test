@@ -51,11 +51,21 @@ int AXScanRootCandidates(AXTarget *target, uint64_t unityBase,
 void AXSetUnityRootOffset(uint64_t offset);
 uint64_t AXUnityRootOffset(void);
 
-/// Scan UnityFramework writable data for the root slot that resolves the most
-/// plausible full chain (local player, component matrices, player array).
-/// Returns the slot offset from unityBase, or 0 if nothing plausible.
-/// outScore (optional) receives the best candidate score.
-uint64_t AXFindRootSlot(AXTarget *target, uint64_t unityBase, int *outScore);
+typedef struct {
+    uint64_t offset;   // slot offset from the UnityFramework base
+    int score;         // live plausibility score (see AXScoreRoot)
+} AXRootCandidate;
+
+/// Scan UnityFramework writable data for slots whose value walks the recovered
+/// chain. Fills out[0..n) sorted by score (desc), returns n.
+int AXFindRootSlots(AXTarget *target, uint64_t unityBase,
+                    AXRootCandidate *out, int maxCount);
+
+/// Grade how much of the full chain resolves from a candidate root value.
+/// Higher is better: world/list/head (+3), local player (+1), team byte (+2),
+/// position (+1), object/component (+2), plausible matrices (+3), player
+/// array (+2). Max 14.
+int AXScoreRoot(AXTarget *target, uint64_t root);
 
 /// Best-effort CFBundleShortVersionString of the target app, read from its
 /// on-disk Info.plist (our process can read other bundles' files).

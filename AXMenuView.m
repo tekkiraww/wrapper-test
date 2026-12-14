@@ -18,7 +18,7 @@
 @implementation AXMenuView
 
 - (instancetype)initWithFrame:(CGRect)frame {
-    self = [super initWithFrame:CGRectMake(0, 0, 250, 118)];
+    self = [super initWithFrame:CGRectMake(0, 0, 300, 220)];
     if (self) {
         self.backgroundColor = [UIColor colorWithRed:0.07 green:0.07 blue:0.08 alpha:0.92];
         self.layer.cornerRadius = 6;
@@ -33,7 +33,7 @@
         [self addSubview:title];
 
         UIButton *close = [UIButton buttonWithType:UIButtonTypeSystem];
-        close.frame = CGRectMake(250 - 38, 2, 34, 28);
+        close.frame = CGRectMake(300 - 38, 2, 34, 28);
         [close setTitle:@"x" forState:UIControlStateNormal];
         [close addTarget:self action:@selector(dismiss) forControlEvents:UIControlEventTouchUpInside];
         [self addSubview:close];
@@ -49,10 +49,10 @@
         espLabel.textColor = [UIColor colorWithWhite:0.9 alpha:1.0];
         [self addSubview:espLabel];
 
-        self.statusLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 76, 226, 34)];
-        self.statusLabel.numberOfLines = 2;
+        self.statusLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 76, 276, 136)];
+        self.statusLabel.numberOfLines = 12;
         self.statusLabel.text = @"idle";
-        self.statusLabel.font = [UIFont monospacedSystemFontOfSize:10 weight:UIFontWeightRegular];
+        self.statusLabel.font = [UIFont monospacedSystemFontOfSize:9 weight:UIFontWeightRegular];
         self.statusLabel.textColor = [UIColor colorWithRed:0.45 green:0.9 blue:0.55 alpha:1.0];
         [self addSubview:self.statusLabel];
 
@@ -66,8 +66,11 @@
     if (self.superview) {
         return;
     }
-    AXOverlayWindow *window = [AXOverlayWindow shared];
-    self.center = CGPointMake(window.bounds.size.width / 2, 140);
+    UIWindow *window = UIApplication.sharedApplication.keyWindow;
+    if (!window) {
+        window = UIApplication.sharedApplication.windows.firstObject;
+    }
+    self.center = CGPointMake(window.bounds.size.width / 2, 170);
     [window addSubview:self];
     __weak typeof(self) weakSelf = self;
     self.statusTimer = [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) {

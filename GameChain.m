@@ -407,6 +407,48 @@ int AXFindRootSlots(AXTarget *target, uint64_t unityBase,
     return found;
 }
 
+int AXListModuleBases(AXTarget *target, const char *name, uint64_t *out, int maxCount) {
+    if (!target || !name || !out || maxCount <= 0) {
+        return 0;
+    }
+    static char seen[8][AX_PATH_MAX];
+    int n = 0;
+    mach_vm_address_t addr = 0;
+    while (n < maxCount) {
+        mach_vm_size_t size = 0;
+        vm_region_basic_info_data_64_t info;
+        mach_msg_type_number_t cnt = VM_REGION_BASIC_INFO_COUNT_64;
+        mach_port_t obj = MACH_PORT_NULL;
+        kern_return_t kr = mach_vm_region(target->task, &addr, &size, VM_REGION_BASIC_INFO_64,
+                                          (vm_region_info_t)&info, &cnt, &obj);
+        if (kr != KERN_SUCCESS) {
+            break;
+        }
+        if (obj != MACH_PORT_NULL) {
+            mach_port_deallocate(mach_task_self(), obj);
+        }
+        char path[AX_PATH_MAX] = {0};
+        if ((info.protection & VM_PROT_EXECUTE) &&
+            proc_regionfilename(target->pid, addr, path, sizeof(path)) > 0 &&
+            strstr(path, name) != NULL) {
+            BOOL dup = NO;
+            for (int i = 0; i < n; i++) {
+                if (strcmp(seen[i], path) == 0) {
+                    dup = YES;
+                    break;
+                }
+            }
+            if (!dup) {
+                strlcpy(seen[n], path, sizeof(seen[n]));
+                out[n] = addr;
+                n++;
+            }
+        }
+        addr += size;
+    }
+    return n;
+}
+
 NSString *AXGameVersionString(pid_t pid) {
     int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
     char exe[AX_PATH_MAX] = {0};

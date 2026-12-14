@@ -129,68 +129,79 @@
         self.status = log;
         return;
     }
-    [log appendFormat:@"chain ok\nhead %#llx local %#llx\n", chain.head, chain.localPlayer];
+    [log appendFormat:@"chain ok head %#llx\nlocal %#llx\n", chain.head, chain.localPlayer];
 
+    // ---- diagnostics: local player ----
+    uint8_t lteam = 0;
+    BOOL ltok = AXReadOK(&_target, chain.localPlayer + kAXOffTeamId, &lteam, 1);
+    float lpos[3] = {0};
+    int lprc = AXReadPosition(&_target, chain.localPlayer, lpos);
+    [log appendFormat:@"lteam %d ok%d\nlpos rc%d %.0f %.0f %.0f\n", lteam, ltok, lprc, lpos[0], lpos[1], lpos[2]];
+
+    // ---- diagnostics: player array ----
+    uint64_t arr = AXReadU64(&_target, chain.head + kAXOffHeadToArray);
+    uint64_t entries = arr ? AXReadU64(&_target, arr + kAXOffArrayData) : 0;
+    int32_t cnt = arr ? (int32_t)AXReadU32(&_target, arr + kAXOffArrayCount) : -1;
+    [log appendFormat:@"arr %#llx cnt %d\nent %#llx\n", arr, cnt, entries];
+    if (cnt > 0 && cnt <= 64 && AXIsValidPointer(entries)) {
+        int shown = 0;
+        for (int i = 0; i < cnt && shown < 6; i++) {
+            uint64_t entry = entries + kAXOffArrayEntries + (uint64_t)i * kAXOffEntryStride;
+            uint64_t obj = AXReadU64(&_target, entry + kAXOffEntryObject);
+            if (!AXIsValidPointer(obj)) {
+                [log appendFormat:@"%d inv %#llx\n", i, obj];
+                shown++;
+                continue;
+            }
+            uint8_t team = 0;
+            BOOL tok = AXReadOK(&_target, obj + kAXOffTeamId, &team, 1);
+            float pos[3] = {0};
+            int prc = AXReadPosition(&_target, obj, pos);
+            [log appendFormat:@"%d %#llx t%d(%d)\np%d %.0f %.0f %.0f\n", i, obj, team, tok, prc, pos[0], pos[1], pos[2]];
+            shown++;
+        }
+    }
+
+    // ---- diagnostics: matrices ----
     float view[16] = {0};
     float proj[16] = {0};
     int mrc = AXReadMatrices(&_target, chain.component, view, proj);
-    if (mrc != 0) {
-        [log appendFormat:@"matrices failed rc=%d", mrc];
-        self.status = log;
-        return;
-    }
-    float mvp[16];
-    AXMatrixMultiply(proj, view, mvp);
+    [log appendFormat:@"data %#llx mrc %d\nv %.2f %.2f %.2f %.2f\np %.2f %.2f %.2f %.2f\n",
+                     AXReadU64(&_target, chain.component + kAXOffComponentData), mrc,
+                     view[0], view[1], view[2], view[3], proj[0], proj[1], proj[2], proj[3]];
 
-    float localPos[3] = {0};
-    BOOL haveLocal = (AXReadPosition(&_target, chain.localPlayer, localPos) == 0);
-
-    uint64_t enemies[128] = {0};
-    int count = 0;
-    uint8_t localTeam = 0;
-    int erc = AXCollectEnemies(&_target, self.unityBase, enemies, 128, &count, &localTeam);
-    if (erc != 0) {
-        [log appendFormat:@"enemies failed rc=%d", erc];
-        self.status = log;
-        return;
-    }
-    self.enemyCount = (NSUInteger)count;
-    [log appendFormat:@"team %d enemies %d\n", localTeam, count];
-
+    // ---- diagnostics: project each enemy with both multiplication orders ----
     CGFloat w = self.overlay.bounds.size.width;
     CGFloat h = self.overlay.bounds.size.height;
-    [self.drawInfos removeAllObjects];
-    int projected = 0;
-    for (int i = 0; i < count; i++) {
-        float pos[3] = {0};
-        if (AXReadPosition(&_target, enemies[i], pos) != 0) {
-            continue;
+    float mvpPV[16];
+    float mvpVP[16];
+    AXMatrixMultiply(proj, view, mvpPV);   // proj * view
+    AXMatrixMultiply(view, proj, mvpVP);   // view * proj
+    if (cnt > 0 && cnt <= 64 && AXIsValidPointer(entries)) {
+        int best = 0;
+        for (int i = 0; i < cnt; i++) {
+            uint64_t entry = entries + kAXOffArrayEntries + (uint64_t)i * kAXOffEntryStride;
+            uint64_t obj = AXReadU64(&_target, entry + kAXOffEntryObject);
+            if (!AXIsValidPointer(obj)) {
+                continue;
+            }
+            float pos[3] = {0};
+            if (AXReadPosition(&_target, obj, pos) != 0) {
+                continue;
+            }
+            float sp[2] = {0};
+            int okPV = AXWorldToScreen(mvpPV, pos, (float)w, (float)h, sp) &&
+                       sp[0] > -50 && sp[0] < w + 50 && sp[1] > -50 && sp[1] < h + 50;
+            float sp2[2] = {0};
+            int okVP = AXWorldToScreen(mvpVP, pos, (float)w, (float)h, sp2) &&
+                       sp2[0] > -50 && sp2[0] < w + 50 && sp2[1] > -50 && sp2[1] < h + 50;
+            if (best < 3) {
+                [log appendFormat:@"e%d PV%d %.0f,%.0f VP%d %.0f,%.0f\n", i, okPV, sp[0], sp[1], okVP, sp2[0], sp2[1]];
+                best++;
+            }
         }
-        float screen[2] = {0};
-        if (!AXWorldToScreen(mvp, pos, (float)w, (float)h, screen)) {
-            continue;
-        }
-        projected++;
-        float dist = 0;
-        if (haveLocal) {
-            float dx = pos[0] - localPos[0];
-            float dy = pos[1] - localPos[1];
-            float dz = pos[2] - localPos[2];
-            dist = sqrtf(dx * dx + dy * dy + dz * dz);
-        }
-        CGFloat boxH = h / MAX(dist, 1.0f) * 40.0;
-        CGRect box = CGRectMake(screen[0] - boxH * 0.25, screen[1] - boxH, boxH * 0.5, boxH);
-        AXPlayerDrawInfo *info = [[AXPlayerDrawInfo alloc] init];
-        info.box = box;
-        info.name = [NSString stringWithFormat:@"player %d", i];
-        info.distance = dist;
-        info.health = 1.0f;
-        info.visible = YES;
-        [self.drawInfos addObject:info];
     }
-    [log appendFormat:@"projected %d", projected];
     self.status = log;
-    [self.overlay updatePlayers:self.drawInfos];
 }
 
 @end

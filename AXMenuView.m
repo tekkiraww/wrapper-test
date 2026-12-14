@@ -96,11 +96,8 @@
 
 - (void)refreshStatus {
     NSString *s = self.controller.status;
-    if (self.controller.isRunning) {
-        s = [NSString stringWithFormat:@"%@\nenemies: %lu", s, (unsigned long)self.controller.enemyCount];
-    }
     self.statusLabel.text = s;
-    if (!self.controller.isRunning && self.espSwitch.isOn && ![self.controller.status isEqualToString:@"running"]) {
+    if (!self.controller.isRunning && self.espSwitch.isOn) {
         self.espSwitch.on = NO;
     }
 }

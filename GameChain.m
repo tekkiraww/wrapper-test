@@ -271,7 +271,7 @@ int AXScanRootCandidates(AXTarget *target, uint64_t unityBase,
 
 // Deeper validation for a candidate root: follow the whole chain and grade how
 // plausible the landing addresses are (team id, position, matrices, players).
-static int AXScoreRoot(AXTarget *t, uint64_t root) {
+int AXScoreRoot(AXTarget *t, uint64_t root) {
     if (!AXIsValidPointer(root) || root < AX_SCAN_MIN_PTR) {
         return 0;
     }
@@ -342,16 +342,13 @@ static int AXScoreRoot(AXTarget *t, uint64_t root) {
     return score;
 }
 
-// Best possible score is 14; treat 12+ as a confident match and 8+ as usable.
-uint64_t AXFindRootSlot(AXTarget *target, uint64_t unityBase, int *outScore) {
-    if (outScore) {
-        *outScore = 0;
-    }
-    if (!target || !unityBase) {
+// Collect every distinct candidate slot with its score, keep the best ones.
+int AXFindRootSlots(AXTarget *target, uint64_t unityBase,
+                    AXRootCandidate *out, int maxCount) {
+    if (!target || !out || maxCount <= 0) {
         return 0;
     }
-    uint64_t bestOff = 0;
-    int best = 0;
+    int found = 0;
     uint64_t lastVal = 0;
     mach_vm_address_t addr = unityBase;
     uint64_t limit = unityBase + 0x14000000ULL;
@@ -387,25 +384,27 @@ uint64_t AXFindRootSlot(AXTarget *target, uint64_t unityBase, int *outScore) {
                     }
                     lastVal = v;
                     int s = AXScoreRoot(target, v);
-                    if (s > best) {
-                        best = s;
-                        bestOff = (addr + off + i) - unityBase;
-                        if (best >= 12) {
-                            if (outScore) {
-                                *outScore = best;
-                            }
-                            return bestOff;
-                        }
+                    if (s < 6) {
+                        continue;
+                    }
+                    uint64_t slot = (addr + off + i) - unityBase;
+                    // keep out[] sorted by score desc, dedupe by value
+                    int pos = found < maxCount ? found : maxCount - 1;
+                    while (pos > 0 && out[pos - 1].score < s) {
+                        out[pos] = out[pos - 1];
+                        pos--;
+                    }
+                    out[pos].offset = slot;
+                    out[pos].score = s;
+                    if (found < maxCount) {
+                        found++;
                     }
                 }
             }
         }
         addr += size;
     }
-    if (outScore) {
-        *outScore = best;
-    }
-    return best >= 8 ? bestOff : 0;
+    return found;
 }
 
 NSString *AXGameVersionString(pid_t pid) {

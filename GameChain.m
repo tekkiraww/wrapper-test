@@ -163,21 +163,30 @@ int AXReadPosition(AXTarget *target, uint64_t object, float out[3]) {
 }
 
 int AXReadMatrices(AXTarget *target, uint64_t component, float view[16], float proj[16]) {
-    // Recovered from FUN_10016f6c0: one 0x80-byte read at +0x70 covers both
-    // matrices (view at +0x70, projection at +0xB0), with per-matrix fallback.
+    // Recovered from FUN_10016f6c0: matrices live at read64(component + 0x10)
+    // (the component's data), view at +0x70, projection at +0xB0. One 0x80-byte
+    // read covers both, with per-matrix fallback and a fallback to the raw
+    // component offset for older layouts.
+    uint64_t data = AXReadU64(target, component + kAXOffComponentData);
+    if (AXIsValidPointer(data)) {
+        float both[32] = {0};
+        if (AXReadOK(target, data + kAXOffMatrices, both, sizeof(both))) {
+            memcpy(view, both, 64);
+            memcpy(proj, both + 16, 64);
+            return 0;
+        }
+        if (AXReadOK(target, data + kAXOffMatrixProj, proj, 64) &&
+            AXReadOK(target, data + kAXOffMatrices, view, 64)) {
+            return 0;
+        }
+    }
     float both[32] = {0};
     if (AXReadOK(target, component + kAXOffMatrices, both, sizeof(both))) {
         memcpy(view, both, 64);
         memcpy(proj, both + 16, 64);
         return 0;
     }
-    if (!AXReadOK(target, component + kAXOffMatrixProj, proj, 64)) {
-        return -2;
-    }
-    if (!AXReadOK(target, component + kAXOffMatrices, view, 64)) {
-        return -3;
-    }
-    return 0;
+    return -2;
 }
 
 #pragma mark - Diagnostics

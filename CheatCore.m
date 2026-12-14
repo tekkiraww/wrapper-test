@@ -5,9 +5,20 @@
 
 #import "CheatCore.h"
 
-#include <libproc.h>
-#include <mach/vm_region.h>
 #include <string.h>
+#include <mach/vm_region.h>
+
+// libproc is private on iOS: declare the used functions instead of including
+// the macOS-only <libproc.h>.
+#include <sys/types.h>
+int proc_listallpids(void *buffer, int buffersize);
+int proc_name(int pid, void *buffer, uint32_t buffersize);
+int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
+int proc_regionfilename(int pid, uint64_t address, void *buffer, uint32_t buffersize);
+#define PROC_PIDPATHINFO_MAXSIZE (4 * 1024)
+
+// task_for_pid is private on iOS as well.
+extern kern_return_t task_for_pid(mach_port_t target_tport, int pid, mach_port_t *t);
 
 #pragma mark - Process lookup
 

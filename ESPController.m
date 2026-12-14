@@ -5,6 +5,10 @@
 
 #import "ESPController.h"
 
+#include <math.h>
+
+#import <QuartzCore/QuartzCore.h>
+
 @interface AXESPController ()
 @property (nonatomic, strong) AXESPOverlayView *overlay;
 @property (nonatomic, strong) CADisplayLink *link;

@@ -67,6 +67,10 @@ int AXFindRootSlots(AXTarget *target, uint64_t unityBase,
 /// array (+2). Max 14.
 int AXScoreRoot(AXTarget *target, uint64_t root);
 
+/// All distinct image bases whose region path contains `name` (dedup by path).
+/// Fills out[0..n), returns n.
+int AXListModuleBases(AXTarget *target, const char *name, uint64_t *out, int maxCount);
+
 /// Best-effort CFBundleShortVersionString of the target app, read from its
 /// on-disk Info.plist (our process can read other bundles' files).
 NSString * _Nullable AXGameVersionString(pid_t pid);

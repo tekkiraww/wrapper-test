@@ -6,6 +6,20 @@
 #import "GameChain.h"
 
 #include <string.h>
+#include <math.h>
+
+// The root global lives at a fixed offset in UnityFramework's data, but that
+// offset changes between game versions. The default is Axiom 1.1.0's value;
+// AXFindRootSlot can discover the current one at runtime.
+static uint64_t gUnityRootOffset = kAXOffUnityRoot;
+
+void AXSetUnityRootOffset(uint64_t offset) {
+    gUnityRootOffset = offset ? offset : kAXOffUnityRoot;
+}
+
+uint64_t AXUnityRootOffset(void) {
+    return gUnityRootOffset;
+}
 
 int AXResolveGameChain(AXTarget *target, uint64_t unityBase, AXGameChain *out) {
     if (!target || !out) {
@@ -16,7 +30,7 @@ int AXResolveGameChain(AXTarget *target, uint64_t unityBase, AXGameChain *out) {
     if (!AXIsValidPointer(unityBase)) {
         return -1;
     }
-    uint64_t root = AXReadU64(target, unityBase + kAXOffUnityRoot);
+    uint64_t root = AXReadU64(target, unityBase + gUnityRootOffset);
     if (!AXIsValidPointer(root)) {
         return -2;
     }
@@ -239,6 +253,150 @@ int AXScanRootCandidates(AXTarget *target, uint64_t unityBase,
         addr += size;
     }
     return found;
+}
+
+// Real iOS pointers (objects, heap, metadata) are far above 4 GiB. Most qwords
+// in __DATA are small ints, selectors or strings, so this prefilter keeps the
+// scan cheap.
+#define AX_SCAN_MIN_PTR 0x100000000ULL
+
+// Deeper validation for a candidate root: follow the whole chain and grade how
+// plausible the landing addresses are (team id, position, matrices, players).
+static int AXScoreRoot(AXTarget *t, uint64_t root) {
+    if (!AXIsValidPointer(root) || root < AX_SCAN_MIN_PTR) {
+        return 0;
+    }
+    int score = 0;
+    uint64_t world = AXReadU64(t, root + kAXOffRootToWorld);
+    if (!AXIsValidPointer(world)) {
+        return 0;
+    }
+    score++;
+    uint64_t list = AXReadU64(t, world + kAXOffWorldToList);
+    if (!AXIsValidPointer(list)) {
+        return 0;
+    }
+    score++;
+    uint64_t head = AXReadU64(t, list);
+    if (!AXIsValidPointer(head)) {
+        return 0;
+    }
+    score++;
+
+    uint64_t local = AXReadU64(t, head + kAXOffListToLocal);
+    if (!AXIsValidPointer(local)) {
+        local = AXReadU64(t, head + kAXOffListToLocalAlt);
+    }
+    if (AXIsValidPointer(local)) {
+        score++;
+        uint8_t team = 0;
+        if (AXReadOK(t, local + kAXOffTeamId, &team, 1) && team < 16) {
+            score += 2;
+        }
+        float pos[3] = {0};
+        if (AXReadPosition(t, local, pos) == 0) {
+            score++;
+        }
+        uint64_t obj = AXReadU64(t, local + kAXOffLocalToObject);
+        if (AXIsValidPointer(obj)) {
+            score++;
+            uint64_t comp = AXReadU64(t, obj + kAXOffObjectToComponent);
+            if (AXIsValidPointer(comp)) {
+                score++;
+                float m[32] = {0};
+                if (AXReadOK(t, comp + kAXOffMatrices, m, sizeof(m))) {
+                    int ok = 1, nonzero = 0;
+                    for (int i = 0; i < 32; i++) {
+                        if (!isfinite(m[i]) || fabsf(m[i]) > 1e6f) {
+                            ok = 0;
+                            break;
+                        }
+                        if (m[i] != 0.0f) {
+                            nonzero++;
+                        }
+                    }
+                    if (ok && nonzero >= 8) {
+                        score += 3;
+                    }
+                }
+            }
+        }
+    }
+    uint64_t arr = AXReadU64(t, head + kAXOffHeadToArray);
+    if (AXIsValidPointer(arr)) {
+        uint64_t entries = AXReadU64(t, arr + kAXOffArrayData);
+        int32_t count = (int32_t)AXReadU32(t, arr + kAXOffArrayCount);
+        if (AXIsValidPointer(entries) && count > 0 && count < 400) {
+            score += 2;
+        }
+    }
+    return score;
+}
+
+// Best possible score is 14; treat 12+ as a confident match and 8+ as usable.
+uint64_t AXFindRootSlot(AXTarget *target, uint64_t unityBase, int *outScore) {
+    if (outScore) {
+        *outScore = 0;
+    }
+    if (!target || !unityBase) {
+        return 0;
+    }
+    uint64_t bestOff = 0;
+    int best = 0;
+    uint64_t lastVal = 0;
+    mach_vm_address_t addr = unityBase;
+    uint64_t limit = unityBase + 0x14000000ULL;
+    static uint8_t buf[0x4000];
+    while (addr < limit) {
+        mach_vm_size_t size = 0;
+        vm_region_basic_info_data_64_t info;
+        mach_msg_type_number_t cnt = VM_REGION_BASIC_INFO_COUNT_64;
+        mach_port_t obj = MACH_PORT_NULL;
+        kern_return_t kr = mach_vm_region(target->task, &addr, &size, VM_REGION_BASIC_INFO_64,
+                                          (vm_region_info_t)&info, &cnt, &obj);
+        if (kr != KERN_SUCCESS) {
+            break;
+        }
+        if (obj != MACH_PORT_NULL) {
+            mach_port_deallocate(mach_task_self(), obj);
+        }
+        char path[AX_PATH_MAX] = {0};
+        BOOL isUnity = proc_regionfilename(target->pid, addr, path, sizeof(path)) > 0 &&
+                       strstr(path, "UnityFramework") != NULL;
+        BOOL writable = (info.protection & VM_PROT_WRITE) != 0;
+        if (isUnity && writable && size <= 0x2000000ULL) {
+            for (uint64_t off = 0; off < size; off += sizeof(buf)) {
+                size_t chunk = (size_t)MIN((uint64_t)sizeof(buf), size - off);
+                if (!AXReadOK(target, addr + off, buf, chunk)) {
+                    continue;
+                }
+                for (size_t i = 0; i + 8 <= chunk; i += 8) {
+                    uint64_t v;
+                    memcpy(&v, buf + i, 8);
+                    if (v < AX_SCAN_MIN_PTR || v == lastVal) {
+                        continue;
+                    }
+                    lastVal = v;
+                    int s = AXScoreRoot(target, v);
+                    if (s > best) {
+                        best = s;
+                        bestOff = (addr + off + i) - unityBase;
+                        if (best >= 12) {
+                            if (outScore) {
+                                *outScore = best;
+                            }
+                            return bestOff;
+                        }
+                    }
+                }
+            }
+        }
+        addr += size;
+    }
+    if (outScore) {
+        *outScore = best;
+    }
+    return best >= 8 ? bestOff : 0;
 }
 
 NSString *AXGameVersionString(pid_t pid) {

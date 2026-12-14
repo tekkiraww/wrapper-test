@@ -5,6 +5,7 @@
 
 #import "ESPController.h"
 #import "AXOverlayWindow.h"
+#import "GameChain.h"
 
 #include <math.h>
 
@@ -20,6 +21,8 @@
 
 @implementation AXESPController {
     AXTarget _target;
+    BOOL _diagDone;
+    NSString *_diagExtra;
 }
 
 - (instancetype)init {
@@ -98,6 +101,22 @@
         int rrcMain = AXReadMemory(&_target, _target.mainBase + kAXOffUnityRoot, &rawMain, 8);
         [log appendFormat:@"magic %#x (want feedfacf)\nroot raw %#llx rrc %d\nmain %#llx raw %#llx rrc %d",
                          magic, raw, rrc, _target.mainBase, rawMain, rrcMain];
+        if (!_diagDone) {
+            _diagDone = YES;
+            NSMutableString *extra = [NSMutableString string];
+            NSString *ver = AXGameVersionString(_target.pid);
+            [extra appendFormat:@"\ngame ver %@", ver ?: @"?"];
+            uint64_t cands[8] = {0};
+            int n = AXScanRootCandidates(&_target, self.unityBase, cands, 8);
+            [extra appendFormat:@"\nscan %d:", n];
+            for (int i = 0; i < n; i++) {
+                [extra appendFormat:@" %#llx", cands[i]];
+            }
+            _diagExtra = extra;
+        }
+        if (_diagExtra) {
+            [log appendString:_diagExtra];
+        }
         self.status = log;
         return;
     }

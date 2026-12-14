@@ -4,6 +4,7 @@
 //
 
 #import "ESPController.h"
+#import "AXOverlayWindow.h"
 
 #include <math.h>
 
@@ -56,10 +57,7 @@
     _target = t;
     self.unityBase = unity;
 
-    UIWindow *window = UIApplication.sharedApplication.keyWindow;
-    if (!window) {
-        window = UIApplication.sharedApplication.windows.firstObject;
-    }
+    UIWindow *window = [AXOverlayWindow shared];
     self.overlay = [[AXESPOverlayView alloc] initWithFrame:window.bounds];
     self.overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [window addSubview:self.overlay];

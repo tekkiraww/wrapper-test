@@ -16,6 +16,7 @@
 		B8BC7CD648F29D8AB3393B29 /* ESPOverlayView.m in Sources */ = {isa = PBXBuildFile; fileRef = C390A871AA9B57200F80F90B /* ESPOverlayView.m */; };
 		8F7123E842361801CCC3F19E /* ESPController.m in Sources */ = {isa = PBXBuildFile; fileRef = 88B742FC9213F04A779B4D96 /* ESPController.m */; };
 		B9FA362A675F1995699881AF /* AXMenuView.m in Sources */ = {isa = PBXBuildFile; fileRef = 8B7FB54757457D6DFEB74E56 /* AXMenuView.m */; };
+		490A9BFABF60AC00CBDDF648 /* AXOverlayWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A98E4B10813BCE73544B220 /* AXOverlayWindow.m */; };
 		D59EC4B6C0EE5766F991E5DA /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5397664742ABE30573838F1C /* UIKit.framework */; };
 		69C8FD579B286DC0A80DF718 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC2C5516320322180FB771AA /* Foundation.framework */; };
 		38F9043E5FC1334F1FCFC01E /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4589C1A392183069D650FE47 /* QuartzCore.framework */; };
@@ -33,6 +34,7 @@
 		C390A871AA9B57200F80F90B /* ESPOverlayView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ESPOverlayView.m; sourceTree = "<group>"; };
 		88B742FC9213F04A779B4D96 /* ESPController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ESPController.m; sourceTree = "<group>"; };
 		8B7FB54757457D6DFEB74E56 /* AXMenuView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AXMenuView.m; sourceTree = "<group>"; };
+		7A98E4B10813BCE73544B220 /* AXOverlayWindow.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AXOverlayWindow.m; sourceTree = "<group>"; };
 		21D13D3FC8A8E18746C0C7E7 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
 		37923F7222646586902A7510 /* ViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ViewController.h; sourceTree = "<group>"; };
 		C8D7467C4C2A4DDE20C7CD20 /* CheatCore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CheatCore.h; sourceTree = "<group>"; };
@@ -42,6 +44,7 @@
 		44B9619BDDAD53E793E1378C /* ESPOverlayView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ESPOverlayView.h; sourceTree = "<group>"; };
 		CFAD411BA986F6AE70005A67 /* ESPController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ESPController.h; sourceTree = "<group>"; };
 		763CDBA5770216203C49F431 /* AXMenuView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AXMenuView.h; sourceTree = "<group>"; };
+		1C120E725FFB0D382B6CD216 /* AXOverlayWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AXOverlayWindow.h; sourceTree = "<group>"; };
 		7ECA4F52C504D53520A02786 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5397664742ABE30573838F1C /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		CC2C5516320322180FB771AA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
@@ -85,6 +88,7 @@
 				C390A871AA9B57200F80F90B /* ESPOverlayView.m */,
 				88B742FC9213F04A779B4D96 /* ESPController.m */,
 				8B7FB54757457D6DFEB74E56 /* AXMenuView.m */,
+				7A98E4B10813BCE73544B220 /* AXOverlayWindow.m */,
 				21D13D3FC8A8E18746C0C7E7 /* AppDelegate.h */,
 				37923F7222646586902A7510 /* ViewController.h */,
 				C8D7467C4C2A4DDE20C7CD20 /* CheatCore.h */,
@@ -94,6 +98,7 @@
 				44B9619BDDAD53E793E1378C /* ESPOverlayView.h */,
 				CFAD411BA986F6AE70005A67 /* ESPController.h */,
 				763CDBA5770216203C49F431 /* AXMenuView.h */,
+				1C120E725FFB0D382B6CD216 /* AXOverlayWindow.h */,
 				7ECA4F52C504D53520A02786 /* Info.plist */,
 			);
 			sourceTree = "<group>";
@@ -182,6 +187,7 @@
 				B8BC7CD648F29D8AB3393B29 /* ESPOverlayView.m in Sources */,
 				8F7123E842361801CCC3F19E /* ESPController.m in Sources */,
 				B9FA362A675F1995699881AF /* AXMenuView.m in Sources */,
+				490A9BFABF60AC00CBDDF648 /* AXOverlayWindow.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -230,6 +236,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.notes.wrapper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_ENTITLEMENTS = Wrapper.entitlements;
 				STRIP_BITCODE_FROM_COPIED_FILES = NO;
 				COPY_PHASE_STRIP = NO;
 			};
@@ -246,6 +253,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.notes.wrapper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = "1,2";
+				CODE_SIGN_ENTITLEMENTS = Wrapper.entitlements;
 				STRIP_BITCODE_FROM_COPIED_FILES = NO;
 				COPY_PHASE_STRIP = NO;
 			};

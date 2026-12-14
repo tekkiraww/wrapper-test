@@ -126,7 +126,7 @@
     if (!self.menu) {
         self.menu = [[AXMenuView alloc] init];
     }
-    [self.menu presentInWindow:self.view.window];
+    [self.menu present];
 }
 
 - (void)showAlert:(NSString *)text {

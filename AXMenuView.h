@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, strong, readonly) AXESPController *controller;
 
-- (void)presentInWindow:(UIWindow *)window;
+- (void)present;
 - (void)dismiss;
 
 @end

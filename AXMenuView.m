@@ -4,6 +4,7 @@
 //
 
 #import "AXMenuView.h"
+#import "AXOverlayWindow.h"
 #import "ESPController.h"
 
 @interface AXMenuView ()
@@ -61,10 +62,11 @@
     return self;
 }
 
-- (void)presentInWindow:(UIWindow *)window {
+- (void)present {
     if (self.superview) {
         return;
     }
+    AXOverlayWindow *window = [AXOverlayWindow shared];
     self.center = CGPointMake(window.bounds.size.width / 2, 140);
     [window addSubview:self];
     __weak typeof(self) weakSelf = self;

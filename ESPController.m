@@ -27,6 +27,7 @@
     int _candCount;
     BOOL _diagDone;
     NSString *_diagExtra;
+    NSString *_basesNote;
 }
 
 - (instancetype)init {
@@ -67,6 +68,24 @@
     // because scores change as a match loads.
     _candCount = AXFindRootSlots(&t, unity, _cands, 8);
     AXSetUnityRootOffset(_candCount > 0 ? _cands[0].offset : 0);
+
+    // Cross-check: read Axiom's fixed offset from every UnityFramework image
+    // in the process. If one of them walks the chain, it wins over the scan.
+    uint64_t bases[4] = {0};
+    int nb = AXListModuleBases(&t, "UnityFramework", bases, 4);
+    NSMutableString *bn = [NSMutableString string];
+    for (int i = 0; i < nb; i++) {
+        uint64_t raw = AXReadU64(&t, bases[i] + kAXOffUnityRoot);
+        int sc = AXScoreRoot(&t, raw);
+        [bn appendFormat:@"u%d %#llx raw %#llx s%d\n", i, bases[i], raw, sc];
+        if (sc >= 6) {
+            _candCount = 0;   // fixed offset works: prefer it over the scan
+            AXSetUnityRootOffset(kAXOffUnityRoot);
+            [bn appendString:@"using Axiom offset\n"];
+            break;
+        }
+    }
+    _basesNote = bn;
     [self updateRootSlot];
 
     UIWindow *window = [AXOverlayWindow shared];
@@ -123,6 +142,9 @@
     NSMutableString *log = [NSMutableString string];
     [log appendFormat:@"pid %d task %#x\n", _target.pid, _target.task];
     [self updateRootSlot];
+    if (_basesNote) {
+        [log appendString:_basesNote];
+    }
     if (self.rootNote) {
         [log appendFormat:@"%@\n", self.rootNote];
     }

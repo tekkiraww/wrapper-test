@@ -54,9 +54,12 @@
     self.tableView.delegate = self;
     [self.view addSubview:self.tableView];
 
-    self.navigationItem.rightBarButtonItem =
+    self.navigationItem.rightBarButtonItems = @[
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
-                                                     target:self action:@selector(addNote)];
+                                                      target:self action:@selector(addNote)],
+        [[UIBarButtonItem alloc] initWithTitle:@"Test" style:UIBarButtonItemStylePlain
+                                        target:self action:@selector(toggleMenu)],
+    ];
 
     // Hidden trigger: long-press (2 s) on the navigation bar.
     UILongPressGestureRecognizer *press =
@@ -119,6 +122,10 @@
     if (gesture.state != UIGestureRecognizerStateBegan) {
         return;
     }
+    [self toggleMenu];
+}
+
+- (void)toggleMenu {
     if (self.menu.superview) {
         [self.menu dismiss];
         return;

@@ -17,6 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, getter=isRunning) BOOL running;
 @property (nonatomic, readonly) NSUInteger enemyCount;
 @property (nonatomic, readonly) NSString *status;
+@property (nonatomic, readonly) NSString *rootNote;
 
 /// Attaches to Standoff2 and starts the per-frame loop. Returns NO on failure.
 - (BOOL)start;

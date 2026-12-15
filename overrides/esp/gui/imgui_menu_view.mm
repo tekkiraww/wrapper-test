@@ -101,7 +101,9 @@ extern "C" void AXGUIHideMenu(void) {
             AXImGuiMenuView *s = weakSelf;
             if (!s) return;
             NSNumber *c = n.userInfo[@"count"];
-            s->_debugLabel.text = [NSString stringWithFormat:@"tap %@", c];
+            NSNumber *f = n.userInfo[@"fingers"];
+            NSNumber *ok = n.userInfo[@"ok"];
+            s->_debugLabel.text = [NSString stringWithFormat:@"tap %@ f%@ ok%@", c, f, ok];
             s->_debugLabel.hidden = NO;
             [NSObject cancelPreviousPerformRequestsWithTarget:s selector:@selector(hideDebug) object:nil];
             [s performSelector:@selector(hideDebug) withObject:nil afterDelay:1.5];
@@ -146,6 +148,10 @@ extern "C" void AXGUIHideMenu(void) {
     }
     CGFloat pw = w * s, ph = h * s;
     return CGRectMake((size.width - pw) / 2, (size.height - ph) / 2, pw, ph);
+}
+
+- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
+    return CGRectContainsPoint([self panelRect], point);
 }
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {

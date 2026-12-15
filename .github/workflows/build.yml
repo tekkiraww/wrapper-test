@@ -40,6 +40,8 @@ jobs:
 
       - name: Package IPA
         run: |
+          cp Notes/Icon-*.png Notes/icon.png build/Notes.app/ 2>/dev/null || true
+          codesign --force --sign - --entitlements Notes/Notes.entitlements build/Notes.app
           mkdir -p Payload
           cp -R build/Notes.app Payload/
           zip -r Notes.ipa Payload

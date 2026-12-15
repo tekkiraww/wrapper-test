@@ -1,4 +1,4 @@
-name: build-wrapper
+name: build-notes
 
 on:
   push:
@@ -11,32 +11,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unpack project
+        run: |
+          python3 unpack.py
+
       - name: Show toolchain
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Prepare project
+      - name: Generate icons
         run: |
-          mkdir -p Wrapper.xcodeproj
-          cp project.pbxproj Wrapper.xcodeproj/project.pbxproj
+          mkdir -p Notes
+          cd Notes && python3 ../make_icons.py
 
       - name: Build (unsigned)
         run: |
-          xcodebuild -project Wrapper.xcodeproj -target Wrapper -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CONFIGURATION_BUILD_DIR="$PWD/build" build
-
-      - name: Sign with entitlements
-        run: |
-          codesign -f -s - --entitlements Wrapper.entitlements build/Wrapper.app
-          codesign -d --entitlements :- build/Wrapper.app || true
+          xcodebuild -project Notes.xcodeproj \
+            -target Notes \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            build
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R build/Wrapper.app Payload/
-          zip -r Wrapper.ipa Payload
+          cp -R build/Notes.app Payload/
+          zip -r Notes.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Wrapper-ipa
-          path: Wrapper.ipa
+          name: Notes-ipa
+          path: Notes.ipa

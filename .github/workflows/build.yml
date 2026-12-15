@@ -34,7 +34,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            GCC_PREPROCESSOR_DEFINITIONS='$(inherited) PID_PATH="/tmp/.nw_hud.pid" NOTIFY_DESTROY_HUD="com.notes.wrapper.hud.destroy"' \
             CONFIGURATION_BUILD_DIR="$PWD/build" \
             build
 

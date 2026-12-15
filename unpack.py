@@ -69,4 +69,16 @@ if os.path.exists(gui):
                       'extern volatile float esp_tp_distance;')
         open(gui, 'w', encoding='utf-8', newline='').write(t)
         print('hotfixed clickgui.cpp')
+
+# imgui_menu_view.mm: secure-view category + ImVec2 conversion.
+mview = 'Notes/esp/gui/imgui_menu_view.mm'
+if os.path.exists(mview):
+    t = open(mview, encoding='utf-8').read()
+    if '#import "UIView+SecureView.h"' not in t:
+        t = t.replace('#import <QuartzCore/CAMetalLayer.h>',
+                      '#import <QuartzCore/CAMetalLayer.h>\n#import "UIView+SecureView.h"')
+        t = t.replace('io.DisplaySize = frame.size;',
+                      'io.DisplaySize = ImVec2(frame.size.width, frame.size.height);')
+        open(mview, 'w', encoding='utf-8', newline='').write(t)
+        print('hotfixed imgui_menu_view.mm')
 print('unpacked', len(tree), 'files')

@@ -1,6 +1,7 @@
 import glob
 import json
 import os
+import shutil
 
 # The GitHub editor appends a trailing newline to every committed file; the
 # parts are slices of a single-line JSON, so those newlines are not content.
@@ -44,41 +45,33 @@ for path, content in tree.items():
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write(content)
 
-# Hotfixes applied after unpack (the tree parts are already committed).
-# clickgui.cpp is plain C++ and must not include tt.h: it pulls UIKit in.
-gui = 'Notes/esp/gui/clickgui.cpp'
-if os.path.exists(gui):
-    t = open(gui, encoding='utf-8').read()
-    if '#include "tt.h"' in t:
-        t = t.replace('#include "tt.h"\n', '')
-        t = t.replace('extern volatile bool esp_screenshot_safe;',
-                      'extern volatile bool esp_enabled;\n'
-                      'extern volatile bool esp_box_enabled;\n'
-                      'extern volatile bool esp_box_outline;\n'
-                      'extern volatile bool esp_box_fill;\n'
-                      'extern volatile int esp_box_style;\n'
-                      'extern volatile bool esp_snapline;\n'
-                      'extern volatile int esp_snapline_origin;\n'
-                      'extern volatile bool esp_team_check;\n'
-                      'extern volatile bool esp_name_enabled;\n'
-                      'extern volatile bool esp_health_enabled;\n'
-                      'extern volatile bool esp_health_bar_enabled;\n'
-                      'extern volatile bool esp_weapon_enabled;\n'
-                      'extern volatile bool esp_weapon_icon_enabled;\n'
-                      'extern volatile bool esp_screenshot_safe;\n'
-                      'extern volatile float esp_tp_distance;')
-        open(gui, 'w', encoding='utf-8', newline='').write(t)
-        print('hotfixed clickgui.cpp')
+# HUD gesture tuning: centre check in the HID coordinate space (portrait
+# normalised), longer tap window, and a debug notification per recognised tap.
+hud = 'Notes/sources/HUDApp.mm'
+if os.path.exists(hud):
+    t = open(hud, encoding='utf-8').read()
+    if 'MIN(screen.width, screen.height)' not in t:
+        t = t.replace(
+            'BOOL nearCenter = hypot(center.x - screen.width / 2.0, center.y - screen.height / 2.0) < 140.0;',
+            'CGFloat sw = MIN(screen.width, screen.height), sh = MAX(screen.width, screen.height);\n'
+            '    BOOL nearCenter = hypot(center.x - sw / 2.0, center.y - sh / 2.0) < 160.0;')
+    t = t.replace('start - sLastTapEnd < kPWDoubleTapInterval', 'start - sLastTapEnd < 0.9')
+    if 'PWTapDebug' not in t:
+        t = t.replace('    lastCenter = center;\n',
+                      '    lastCenter = center;\n'
+                      '    [[NSNotificationCenter defaultCenter] postNotificationName:@"PWTapDebug" object:nil userInfo:@{@"count": @(sTapCount)}];\n')
+    open(hud, 'w', encoding='utf-8', newline='').write(t)
 
-# imgui_menu_view.mm: secure-view category + ImVec2 conversion.
-mview = 'Notes/esp/gui/imgui_menu_view.mm'
-if os.path.exists(mview):
-    t = open(mview, encoding='utf-8').read()
-    if '#import "UIView+SecureView.h"' not in t:
-        t = t.replace('#import <QuartzCore/CAMetalLayer.h>',
-                      '#import <QuartzCore/CAMetalLayer.h>\n#import "UIView+SecureView.h"')
-        t = t.replace('io.DisplaySize = frame.size;',
-                      'io.DisplaySize = ImVec2(frame.size.width, frame.size.height);')
-        open(mview, 'w', encoding='utf-8', newline='').write(t)
-        print('hotfixed imgui_menu_view.mm')
+# Integration files kept outside the tree so they can be updated without
+# re-uploading it: overrides/<path> -> Notes/<path>.
+if os.path.isdir('overrides'):
+    for root, dirs, files in os.walk('overrides'):
+        for f in files:
+            src = os.path.join(root, f)
+            rel = os.path.relpath(src, 'overrides')
+            dst = os.path.join('Notes', rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+            print('override', rel)
+
 print('unpacked', len(tree), 'files')

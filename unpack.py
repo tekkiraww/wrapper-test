@@ -17,15 +17,30 @@ CONFIG = '''#ifndef PID_PATH
 #endif
 '''
 
+PRELOAD = '''#include <dlfcn.h>
+__attribute__((constructor)) static void nw_preload_frameworks(void) {
+    dlopen("/usr/lib/libnotify.dylib", RTLD_LAZY);
+    dlopen("/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices", RTLD_LAZY);
+    dlopen("/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices", RTLD_LAZY);
+    dlopen("/System/Library/PrivateFrameworks/SpringBoardServices.framework/SpringBoardServices", RTLD_LAZY);
+}
+'''
+
+# Private frameworks are not in every iPhoneOS SDK; they are resolved at
+# runtime through dynamic lookup instead.
+PRIVATE_FW = ('BackboardServices', 'SpringBoardServices', 'GraphicsServices')
+pbx_path = 'Notes.xcodeproj/project.pbxproj'
+if pbx_path in tree:
+    lines = tree[pbx_path].split('\n')
+    lines = [l for l in lines if not any('%s.framework' % n in l for n in PRIVATE_FW)]
+    tree[pbx_path] = '\n'.join(lines)
+
 for path, content in tree.items():
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
     if path.endswith(('.m', '.mm')):
         content = CONFIG + content
     if path.endswith('sources/HUDApp.mm'):
-        content = ('#include <dlfcn.h>\n'
-                   '__attribute__((constructor)) static void nw_preload_notify(void) {\n'
-                   '    dlopen("/usr/lib/libnotify.dylib", RTLD_LAZY);\n'
-                   '}\n') + content
+        content = PRELOAD + content
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write(content)
 print('unpacked', len(tree), 'files')

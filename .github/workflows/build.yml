@@ -27,6 +27,7 @@ jobs:
 
       - name: Build (unsigned)
         run: |
+          set -o pipefail
           xcodebuild -project Notes.xcodeproj \
             -target Notes \
             -configuration Release \
@@ -36,7 +37,14 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             OTHER_LDFLAGS='-Wl,-undefined,dynamic_lookup' \
             CONFIGURATION_BUILD_DIR="$PWD/build" \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
 
       - name: Package IPA
         run: |

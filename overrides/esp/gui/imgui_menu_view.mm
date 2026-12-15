@@ -7,6 +7,7 @@
 
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import "UIView+SecureView.h"
 
 extern volatile bool esp_screenshot_safe;
 
@@ -77,7 +78,7 @@ extern "C" void AXGUIHideMenu(void) {
         ImGui::CreateContext();
         ImGuiIO &io = ImGui::GetIO();
         io.IniFilename = nullptr;
-        io.DisplaySize = frame.size;
+        io.DisplaySize = ImVec2(frame.size.width, frame.size.height);
         ImGui_ImplMetal_Init(_device);
         ImGui::StyleColorsDark();
         _ready = YES;

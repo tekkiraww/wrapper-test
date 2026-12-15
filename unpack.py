@@ -46,7 +46,8 @@ for path, content in tree.items():
         f.write(content)
 
 # HUD gesture tuning: centre check in the HID coordinate space (portrait
-# normalised), longer tap window, and a debug notification per recognised tap.
+# normalised), longer tap window, 3-finger taps allowed over the menu, and a
+# debug notification for every completed touch sequence.
 hud = 'Notes/sources/HUDApp.mm'
 if os.path.exists(hud):
     t = open(hud, encoding='utf-8').read()
@@ -56,10 +57,15 @@ if os.path.exists(hud):
             'CGFloat sw = MIN(screen.width, screen.height), sh = MAX(screen.width, screen.height);\n'
             '    BOOL nearCenter = hypot(center.x - sw / 2.0, center.y - sh / 2.0) < 160.0;')
     t = t.replace('start - sLastTapEnd < kPWDoubleTapInterval', 'start - sLastTapEnd < 0.9')
-    if 'PWTapDebug' not in t:
-        t = t.replace('    lastCenter = center;\n',
-                      '    lastCenter = center;\n'
-                      '    [[NSNotificationCenter defaultCenter] postNotificationName:@"PWTapDebug" object:nil userInfo:@{@"count": @(sTapCount)}];\n')
+    t = t.replace('kPWFingersTogether = 0.15;', 'kPWFingersTogether = 0.4;')
+    t = t.replace('|| PWPointIsInMenu(point)) {', '|| (sGestureFingers < 3 && PWPointIsInMenu(point))) {')
+    # one debug post per completed sequence, carrying fingers + validity
+    t = t.replace('    [[NSNotificationCenter defaultCenter] postNotificationName:@"PWTapDebug" object:nil userInfo:@{@"count": @(sTapCount)}];\n', '')
+    t = t.replace('    if (sGestureValid && sGestureFingers == 3 && now - sGestureStart < kPWTapMaxDuration) {',
+                  '    [[NSNotificationCenter defaultCenter] postNotificationName:@"PWTapDebug" object:nil userInfo:'
+                  '@{@"count": @(sTapCount), @"fingers": @(sGestureFingers), '
+                  '@"ok": @(sGestureValid && now - sGestureStart < kPWTapMaxDuration)}];\n'
+                  '    if (sGestureValid && sGestureFingers == 3 && now - sGestureStart < kPWTapMaxDuration) {')
     open(hud, 'w', encoding='utf-8', newline='').write(t)
 
 # Integration files kept outside the tree so they can be updated without

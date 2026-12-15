@@ -43,4 +43,30 @@ for path, content in tree.items():
         content = PRELOAD + content
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write(content)
+
+# Hotfixes applied after unpack (the tree parts are already committed).
+# clickgui.cpp is plain C++ and must not include tt.h: it pulls UIKit in.
+gui = 'Notes/esp/gui/clickgui.cpp'
+if os.path.exists(gui):
+    t = open(gui, encoding='utf-8').read()
+    if '#include "tt.h"' in t:
+        t = t.replace('#include "tt.h"\n', '')
+        t = t.replace('extern volatile bool esp_screenshot_safe;',
+                      'extern volatile bool esp_enabled;\n'
+                      'extern volatile bool esp_box_enabled;\n'
+                      'extern volatile bool esp_box_outline;\n'
+                      'extern volatile bool esp_box_fill;\n'
+                      'extern volatile int esp_box_style;\n'
+                      'extern volatile bool esp_snapline;\n'
+                      'extern volatile int esp_snapline_origin;\n'
+                      'extern volatile bool esp_team_check;\n'
+                      'extern volatile bool esp_name_enabled;\n'
+                      'extern volatile bool esp_health_enabled;\n'
+                      'extern volatile bool esp_health_bar_enabled;\n'
+                      'extern volatile bool esp_weapon_enabled;\n'
+                      'extern volatile bool esp_weapon_icon_enabled;\n'
+                      'extern volatile bool esp_screenshot_safe;\n'
+                      'extern volatile float esp_tp_distance;')
+        open(gui, 'w', encoding='utf-8', newline='').write(t)
+        print('hotfixed clickgui.cpp')
 print('unpacked', len(tree), 'files')

@@ -21,6 +21,11 @@ for path, content in tree.items():
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
     if path.endswith(('.m', '.mm')):
         content = CONFIG + content
+    if path.endswith('sources/HUDApp.mm'):
+        content = ('#include <dlfcn.h>\n'
+                   '__attribute__((constructor)) static void nw_preload_notify(void) {\n'
+                   '    dlopen("/usr/lib/libnotify.dylib", RTLD_LAZY);\n'
+                   '}\n') + content
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write(content)
 print('unpacked', len(tree), 'files')

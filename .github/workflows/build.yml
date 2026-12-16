@@ -1,4 +1,4 @@
-name: build-notes
+name: build-pastaware
 
 on:
   push:
@@ -20,16 +20,11 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Generate icons
-        run: |
-          mkdir -p Notes
-          cd Notes && python3 ../make_icons.py
-
       - name: Build (unsigned)
         run: |
           set -o pipefail
-          xcodebuild -project Notes.xcodeproj \
-            -target Notes \
+          xcodebuild -project PASTAWARE.xcodeproj \
+            -target PASTAWARE \
             -configuration Release \
             -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO \
@@ -48,13 +43,12 @@ jobs:
 
       - name: Package IPA
         run: |
-          cp Notes/Icon-*.png Notes/icon.png build/Notes.app/ 2>/dev/null || true
-          codesign --force --sign - --entitlements Notes/Notes.entitlements build/Notes.app
+          codesign --force --sign - --entitlements PASTAWARE/PastaWare.entitlements build/PASTAWARE.app
           mkdir -p Payload
-          cp -R build/Notes.app Payload/
-          zip -r Notes.ipa Payload
+          cp -R build/PASTAWARE.app Payload/
+          zip -r PASTAWARE.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Notes-ipa
-          path: Notes.ipa
+          name: PastaWare-ipa
+          path: PASTAWARE.ipa

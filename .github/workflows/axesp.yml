@@ -1,0 +1,20 @@
+name: build-axesp
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  axesp:
+    runs-on: bitrise-runner-dfdf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts
+        run: cat esp_overlay.part-* > esp_overlay_build.zip
+      - name: Unpack
+        run: unzip -o esp_overlay_build.zip -d esp_src
+      - name: Build AXESP
+        run: cd esp_src/esp_overlay && sh build-ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AXESP.tipa
+          path: esp_src/esp_overlay/build/AXESP.tipa
